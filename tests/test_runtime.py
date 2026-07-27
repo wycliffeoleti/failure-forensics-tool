@@ -70,6 +70,11 @@ def test_default_transport_rejects_non_loopback_url_before_io() -> None:
         loopback_http_transport(HttpRequest("GET", "https://example.invalid"))
 
 
+def test_default_transport_rejects_unapproved_method_before_io() -> None:
+    with pytest.raises(ValueError, match="method"):
+        loopback_http_transport(HttpRequest("DELETE", f"{OLLAMA_BASE_URL}/api/tags"))
+
+
 def test_explicit_ollama_runtime_uses_only_fixed_loopback_endpoints() -> None:
     generated = {
         "title": "Sensor Supply Agreement",

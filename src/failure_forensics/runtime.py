@@ -18,6 +18,10 @@ _ALLOWED_URLS = {
     f"{OLLAMA_BASE_URL}/api/tags",
     f"{OLLAMA_BASE_URL}/api/generate",
 }
+_ALLOWED_REQUESTS = {
+    ("GET", f"{OLLAMA_BASE_URL}/api/tags"),
+    ("POST", f"{OLLAMA_BASE_URL}/api/generate"),
+}
 
 
 class RuntimeAdapter(StrEnum):
@@ -82,6 +86,8 @@ def loopback_http_transport(request: HttpRequest) -> bytes:
 
     if request.url not in _ALLOWED_URLS:
         raise ValueError("Ollama transport only permits the fixed loopback API endpoints")
+    if (request.method, request.url) not in _ALLOWED_REQUESTS:
+        raise ValueError("Ollama transport only permits the approved method for each endpoint")
     headers = {"Accept": "application/json"}
     if request.body is not None:
         headers["Content-Type"] = "application/json"
