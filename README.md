@@ -1,8 +1,8 @@
 # Failure Forensics Tool for AI Pipelines
 
 This repository is the isolated local implementation workspace for BASWE
-Project 3. The initial commit contains design documentation only. Executable
-behavior is implemented and verified on a local feature branch.
+Project 3. It implements the authorized local core and phases 5–6 on the
+`feature/local-forensics-core` branch.
 
 The approved scope is deliberately offline and synthetic:
 
@@ -10,13 +10,27 @@ The approved scope is deliberately offline and synthetic:
 - Pydantic v2 typed pipeline contracts
 - four hand-authored synthetic document scenarios
 - custom local traces stored as canonical JSON with a SQLite index
-- deterministic backward analysis and human-confirmed evaluation cases
-- an optional local Streamlit explorer
+- deterministic backward analysis
+- append-only flags and human-confirmed or explicitly overridden eval cases
+- deterministic current-pipeline regressions and local analytics
+- an optional local Streamlit explorer over a UI-independent view model
 
 Provider calls, provider SDKs, credentials, LLM-as-judge scoring, remote
 telemetry, REST APIs, Docker, CI, deployment, and public output are out of
 scope.
 
-See [docs/design.md](docs/design.md) for the approved design and
+Run the verified local suite with:
+
+```bash
+.venv/bin/pytest -q
+```
+
+Runtime traces, feedback, eval cases, and regression reports belong under the
+ignored `var/` directory. The current checkout contains no Task 7 demo harness
+and makes no production, provider, or real-world dataset claim.
+
+See [docs/architecture.md](docs/architecture.md) for the implemented component
+and evidence boundaries, [docs/runbook.md](docs/runbook.md) for verified local
+operation, [docs/design.md](docs/design.md) for the approved design, and
 [docs/superpowers/plans/2026-07-27-failure-forensics.md](docs/superpowers/plans/2026-07-27-failure-forensics.md)
 for the test-first implementation sequence.
