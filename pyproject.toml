@@ -1,0 +1,26 @@
+[project]
+name = "failure-forensics"
+version = "0.1.0"
+description = "Offline deterministic failure forensics for a synthetic AI-style document pipeline"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "pydantic>=2.11,<3",
+]
+
+[project.optional-dependencies]
+ui = [
+    "streamlit>=1.47,<2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4,<9",
+]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.uv]
+package = false

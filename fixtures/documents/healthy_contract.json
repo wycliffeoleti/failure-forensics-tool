@@ -1,0 +1,7 @@
+{
+  "document_id": "doc-healthy-contract",
+  "title": "Sensor Supply Agreement",
+  "format": "text",
+  "content": "CONTRACT\nParties: Acme Robotics GmbH; Nova Components AG\nEffective date: 2026-08-01\nAmount: EUR 12000.00\nKey terms: sensor supply; 24 months\nAcme Robotics GmbH purchases calibrated sensors from Nova Components AG.",
+  "provenance": "hand_authored_synthetic"
+}

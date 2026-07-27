@@ -1,0 +1,7 @@
+{
+  "document_id": "doc-mixed-currency",
+  "title": "Dual Currency Invoice",
+  "format": "text",
+  "content": "INVOICE\nParties: Atlas Vision GmbH; Circuit House Ltd\nInvoice date: 2026-07-20\nAmounts: USD 1000.00; EUR 500.00\nKey terms: camera modules; calibration service\nThe currency lines are separate and must not be combined.",
+  "provenance": "hand_authored_synthetic"
+}

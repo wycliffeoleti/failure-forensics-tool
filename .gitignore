@@ -1,0 +1,14 @@
+.git-codex/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+dist/
+build/
+*.egg-info/
+
+# Generated local traces, SQLite indexes, feedback, and reports.
+var/
