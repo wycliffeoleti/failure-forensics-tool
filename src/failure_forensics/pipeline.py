@@ -15,7 +15,20 @@ from .models import (
     RawDocument,
     SummaryOutput,
 )
-from .tracing import Trace, Tracer
+from .runtime import (
+    HttpTransport,
+    OllamaSummaryAdapter,
+    RuntimeAdapter,
+    RuntimeConfig,
+    RuntimeSummary,
+)
+from .tracing import (
+    CaptureMetadata,
+    ConfidenceProvenance,
+    ProviderFieldsProvenance,
+    Trace,
+    Tracer,
+)
 
 _DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 _AMOUNT = re.compile(r"\b([A-Z]{3})\s+(\d+(?:\.\d{2})?)\b")
@@ -133,8 +146,12 @@ class StepOverrides:
 def run_pipeline(
     document: RawDocument,
     overrides: StepOverrides | None = None,
+    *,
+    runtime: RuntimeConfig | None = None,
+    transport: HttpTransport | None = None,
 ) -> Trace:
     selected = overrides or StepOverrides()
+    runtime_config = runtime or RuntimeConfig()
     tracer = Tracer()
 
     try:
@@ -159,7 +176,43 @@ def run_pipeline(
             lambda: classification_step(accepted, entities),
         )
 
-        summarization_step = selected.summarization or summarize
+        runtime_summary: RuntimeSummary | None = None
+        summarization_step: SummarizationStep
+        if selected.summarization is not None:
+            summarization_step = selected.summarization
+        elif runtime_config.adapter is RuntimeAdapter.OLLAMA:
+            adapter = OllamaSummaryAdapter(runtime_config, transport)
+
+            def ollama_summarization_step(
+                accepted_input: IntakeOutput,
+                entity_input: ExtractionOutput,
+                classification_input: ClassificationOutput,
+            ) -> SummaryOutput:
+                nonlocal runtime_summary
+                runtime_summary = adapter(
+                    accepted_input,
+                    entity_input,
+                    classification_input,
+                )
+                return runtime_summary.output
+
+            summarization_step = ollama_summarization_step
+
+        else:
+            summarization_step = summarize
+
+        def runtime_metadata() -> CaptureMetadata | None:
+            if runtime_summary is None:
+                return None
+            return CaptureMetadata(
+                prompt=runtime_summary.evidence.prompt,
+                raw_response=runtime_summary.evidence.raw_response,
+                token_count=runtime_summary.evidence.token_count,
+                provider_fields_provenance=ProviderFieldsProvenance.LOCAL_OLLAMA,
+                confidence=3,
+                confidence_provenance=ConfidenceProvenance.SCHEMA_VALIDATION,
+            )
+
         summary = tracer.capture(
             "summarization",
             {
@@ -168,6 +221,7 @@ def run_pipeline(
                 "classification": classification,
             },
             lambda: summarization_step(accepted, entities, classification),
+            runtime_metadata,
         )
     except Exception:
         return tracer.finish(None)

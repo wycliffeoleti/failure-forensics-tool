@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import StrEnum
 from time import perf_counter
@@ -32,10 +33,22 @@ class SpanStatus(StrEnum):
 
 class ProviderFieldsProvenance(StrEnum):
     UNAVAILABLE = "unavailable"
+    LOCAL_OLLAMA = "local_ollama"
 
 
 class ConfidenceProvenance(StrEnum):
     DETERMINISTIC_RULE = "deterministic_rule"
+    SCHEMA_VALIDATION = "schema_validation"
+
+
+@dataclass(frozen=True)
+class CaptureMetadata:
+    prompt: str
+    raw_response: str
+    token_count: int | None
+    provider_fields_provenance: ProviderFieldsProvenance
+    confidence: int
+    confidence_provenance: ConfidenceProvenance
 
 
 class LocalError(StrictModel):
@@ -56,9 +69,9 @@ class Span(StrictModel):
     latency_ms: float = Field(ge=0)
     input: dict[str, Any]
     output: dict[str, Any] | None
-    prompt: None = None
-    raw_response: None = None
-    token_count: None = None
+    prompt: str | None = None
+    raw_response: str | None = None
+    token_count: int | None = Field(default=None, ge=0)
     provider_fields_provenance: ProviderFieldsProvenance = (
         ProviderFieldsProvenance.UNAVAILABLE
     )
@@ -122,6 +135,7 @@ class Tracer:
         ],
         typed_input: BaseModel | dict[str, Any],
         operation: Callable[[], CapturedModel],
+        metadata: Callable[[], CaptureMetadata | None] | None = None,
     ) -> CapturedModel:
         started_at = datetime.now(timezone.utc)
         started_counter = perf_counter()
@@ -133,7 +147,12 @@ class Tracer:
                     f"{step_name} returned {type(output).__name__}; "
                     f"expected {expected_output_type.__name__}"
                 )
-            confidence = _deterministic_confidence(output)
+            captured_metadata = metadata() if metadata is not None else None
+            confidence = (
+                captured_metadata.confidence
+                if captured_metadata is not None
+                else _deterministic_confidence(output)
+            )
             serialized_output = output.model_dump(mode="json")
         except Exception as exc:
             ended_at = datetime.now(timezone.utc)
@@ -176,7 +195,30 @@ class Tracer:
                 latency_ms=(perf_counter() - started_counter) * 1000,
                 input=_json_object(typed_input),
                 output=serialized_output,
+                prompt=(
+                    captured_metadata.prompt if captured_metadata is not None else None
+                ),
+                raw_response=(
+                    captured_metadata.raw_response
+                    if captured_metadata is not None
+                    else None
+                ),
+                token_count=(
+                    captured_metadata.token_count
+                    if captured_metadata is not None
+                    else None
+                ),
+                provider_fields_provenance=(
+                    captured_metadata.provider_fields_provenance
+                    if captured_metadata is not None
+                    else ProviderFieldsProvenance.UNAVAILABLE
+                ),
                 confidence=confidence,
+                confidence_provenance=(
+                    captured_metadata.confidence_provenance
+                    if captured_metadata is not None
+                    else ConfidenceProvenance.DETERMINISTIC_RULE
+                ),
             )
         )
         return output
