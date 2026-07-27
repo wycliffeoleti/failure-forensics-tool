@@ -1,0 +1,23 @@
+{
+  "scenario_id": "ambiguous-notice-misclassified",
+  "document_fixture": "ambiguous_notice.json",
+  "fault_injection": "classify_notice_as_report",
+  "expected": {
+    "extraction": {
+      "names": ["Meridian Labs GmbH", "Field Team Alpha"],
+      "dates": ["2026-07-25"],
+      "amounts": [],
+      "key_terms": ["status update", "action requested"]
+    },
+    "document_type": "correspondence",
+    "summary": {
+      "title": "Project Status Notice",
+      "document_type": "correspondence",
+      "overview": "Structured correspondence notice.",
+      "parties": ["Meridian Labs GmbH", "Field Team Alpha"],
+      "dates": ["2026-07-25"],
+      "monetary_totals": {},
+      "key_points": ["status update", "action requested"]
+    }
+  }
+}

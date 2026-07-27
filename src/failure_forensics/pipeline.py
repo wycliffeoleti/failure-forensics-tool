@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from collections.abc import Callable
+from dataclasses import dataclass
 from decimal import Decimal
 
 from .models import (
@@ -13,6 +15,7 @@ from .models import (
     RawDocument,
     SummaryOutput,
 )
+from .tracing import Trace, Tracer
 
 _DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 _AMOUNT = re.compile(r"\b([A-Z]{3})\s+(\d+(?:\.\d{2})?)\b")
@@ -95,3 +98,78 @@ def summarize(
         monetary_totals=dict(totals),
         key_points=entities.key_terms,
     )
+
+
+IntakeStep = Callable[[RawDocument], IntakeOutput]
+ExtractionStep = Callable[[IntakeOutput], ExtractionOutput]
+ClassificationStep = Callable[
+    [IntakeOutput, ExtractionOutput], ClassificationOutput
+]
+SummarizationStep = Callable[
+    [IntakeOutput, ExtractionOutput, ClassificationOutput], SummaryOutput
+]
+
+
+@dataclass(frozen=True)
+class StepOverrides:
+    intake: IntakeStep | None = None
+    extraction: ExtractionStep | None = None
+    classification: ClassificationStep | None = None
+    summarization: SummarizationStep | None = None
+
+    def active_steps(self) -> tuple[str, ...]:
+        return tuple(
+            name
+            for name in (
+                "intake",
+                "extraction",
+                "classification",
+                "summarization",
+            )
+            if getattr(self, name) is not None
+        )
+
+
+def run_pipeline(
+    document: RawDocument,
+    overrides: StepOverrides | None = None,
+) -> Trace:
+    selected = overrides or StepOverrides()
+    tracer = Tracer()
+
+    try:
+        intake_step = selected.intake or intake
+        accepted = tracer.capture(
+            "intake",
+            document,
+            lambda: intake_step(document),
+        )
+
+        extraction_step = selected.extraction or extract
+        entities = tracer.capture(
+            "extraction",
+            accepted,
+            lambda: extraction_step(accepted),
+        )
+
+        classification_step = selected.classification or classify
+        classification = tracer.capture(
+            "classification",
+            {"accepted": accepted, "entities": entities},
+            lambda: classification_step(accepted, entities),
+        )
+
+        summarization_step = selected.summarization or summarize
+        summary = tracer.capture(
+            "summarization",
+            {
+                "accepted": accepted,
+                "entities": entities,
+                "classification": classification,
+            },
+            lambda: summarization_step(accepted, entities, classification),
+        )
+    except Exception:
+        return tracer.finish(None)
+
+    return tracer.finish(summary)

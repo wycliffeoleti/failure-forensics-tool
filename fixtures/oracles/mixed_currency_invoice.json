@@ -1,0 +1,26 @@
+{
+  "scenario_id": "mixed-currency-propagation",
+  "document_fixture": "mixed_currency_invoice.json",
+  "fault_injection": "collapse_currency_totals",
+  "expected": {
+    "extraction": {
+      "names": ["Atlas Vision GmbH", "Circuit House Ltd"],
+      "dates": ["2026-07-20"],
+      "amounts": [
+        {"currency": "USD", "value": "1000.00"},
+        {"currency": "EUR", "value": "500.00"}
+      ],
+      "key_terms": ["camera modules", "calibration service"]
+    },
+    "document_type": "invoice",
+    "summary": {
+      "title": "Dual Currency Invoice",
+      "document_type": "invoice",
+      "overview": "Invoice with 2 monetary line item(s).",
+      "parties": ["Atlas Vision GmbH", "Circuit House Ltd"],
+      "dates": ["2026-07-20"],
+      "monetary_totals": {"USD": "1000.00", "EUR": "500.00"},
+      "key_points": ["camera modules", "calibration service"]
+    }
+  }
+}
