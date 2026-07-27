@@ -8,9 +8,9 @@ to make multi-step pipeline failures inspectable without implying that an LLM,
 provider telemetry, or remote observability backend participated.
 
 Only hand-authored synthetic text is accepted by the fixture harness. Prompt,
-raw-response, and token fields remain nullable and carry unavailable
-provenance. Confidence values are deterministic quality signals, not model
-self-assessments.
+raw-response, and token fields remain nullable for deterministic spans. An
+explicit local Ollama summary records these fields with local provenance.
+Confidence values are rule/schema signals, not model self-assessments.
 
 ## Architecture
 
@@ -67,10 +67,11 @@ revealing injected fault labels to the analyzer.
 All generated traces, SQLite files, feedback JSONL, and regression reports live
 under ignored `var/`. Committed fixtures contain synthetic content only.
 
-Application code uses no socket API and makes no network calls. There are no
-credentials, hardcoded secrets, provider SDKs, OpenAI calls, LangChain,
-OpenTelemetry SDK/exporters, REST endpoints, Docker assets, CI workflows, or
-deployment configuration.
+The default application path uses no socket and makes no network call. The
+optional Ollama adapter uses stdlib HTTP only after explicit selection, and its
+allowlist is fixed to `127.0.0.1:11434`. There are no credentials, hardcoded
+secrets, external provider SDKs/calls, LangChain, OpenTelemetry SDK/exporters,
+REST endpoints, Docker assets, CI workflows, or deployment configuration.
 
 ## Errors and status
 

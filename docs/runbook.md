@@ -8,8 +8,14 @@ the optional `ui` extra and present in `uv.lock`, but it is not installed in
 the current `.venv`; therefore a browser/server launch is not claimed as
 verified here.
 
-No command in this runbook requires a provider, credential, network, REST
-service, container, cloud resource, or remote Git operation.
+The local Ollama health endpoint returned HTTP 200 with
+`qwen3.5:9b-64k` available, and one integration run over the committed synthetic
+contract completed successfully. Normal automated tests use a fake transport
+and do not require Ollama.
+
+The deterministic commands require no provider, credential, network, REST
+service, container, cloud resource, or remote Git operation. The optional
+adapter talks only to an already installed local Ollama process over loopback.
 
 ## Run the verified checks
 
@@ -22,6 +28,65 @@ PYTHONPATH=src .venv/bin/python -c \
   'import failure_forensics.analytics; import failure_forensics.evals; import failure_forensics.feedback; import failure_forensics.ui.app; import failure_forensics.ui.view_model'
 git diff --check
 ```
+
+## Deterministic/offline runtime (default)
+
+No runtime configuration is needed. `run_pipeline(document)` uses all four
+deterministic steps. Passing a transport does not activate it; only an explicit
+`ollama` selection can do that. This is the reliable fallback when Ollama is
+stopped, unavailable, or not wanted.
+
+## Optional local Ollama summarization
+
+Prerequisites are an already installed Ollama executable and the approved local
+model. Installation is outside this repository. Starting or pulling a model
+may consume local compute, disk, and (for a pull) network bandwidth; do those
+steps only when authorized:
+
+```bash
+ollama serve
+ollama pull qwen3.5:9b-64k
+ollama list
+curl --noproxy '*' --fail --silent \
+  http://127.0.0.1:11434/api/tags
+```
+
+Confirm that the tags response includes the exact name `qwen3.5:9b-64k` before
+an integration run. In a second shell from the repository root, use only a
+synthetic fixture:
+
+```bash
+PYTHONPATH=src .venv/bin/python - <<'PY'
+from pathlib import Path
+
+from failure_forensics.models import RawDocument
+from failure_forensics.pipeline import run_pipeline
+from failure_forensics.runtime import RuntimeAdapter, RuntimeConfig
+
+document = RawDocument.model_validate_json(
+    Path("fixtures/documents/healthy_contract.json").read_text()
+)
+trace = run_pipeline(
+    document,
+    runtime=RuntimeConfig(adapter=RuntimeAdapter.OLLAMA),
+)
+print(trace.status.value)
+print(trace.final_output)
+PY
+```
+
+Only summarization is model-backed; intake, extraction, and classification stay
+deterministic. The adapter first checks `/api/tags`, then calls `/api/generate`
+with JSON mode, `think=false`, temperature 0, and seed 0. The endpoint and model
+cannot be redirected through configuration, proxies are disabled, and no API
+key is used. If health, model availability, protocol, or strict `SummaryOutput`
+validation fails, the summary span fails; there is no silent fallback after an
+explicit Ollama selection. Rerun without `runtime=` for deterministic fallback.
+
+Local model output can still vary, omit facts, or produce plausible errors.
+Schema validation proves shape only. Prompt and raw response are retained in
+the in-memory trace and will be saved with that trace, so do not use real or
+confidential documents.
 
 The app import is intentionally valid without Streamlit. The renderer imports
 the optional package only inside `run_app()`.

@@ -2,15 +2,16 @@
 
 ## Scope and claim boundary
 
-This repository is an offline, deterministic simulation of failure forensics
+This repository is a deterministic-by-default simulation of failure forensics
 for a four-step AI-style document pipeline. It demonstrates typed contracts,
 local trace evidence, blinded rule-based diagnosis, human review, regression
-tracking, and a thin local explorer.
+tracking, and a thin local explorer. An explicitly selected adapter can use one
+Ollama model on the fixed loopback endpoint for the summarization step only.
 
-It does not call or emulate an LLM provider. It has no production traffic,
-provider telemetry, remote tracing, autonomous evaluator, REST service, cloud
-storage, or public deployment. All committed documents are hand-authored
-synthetic fixtures. Timing values measure local Python execution only.
+It has no external provider, production traffic, remote tracing, autonomous
+evaluator, REST service, cloud storage, or public deployment. All committed
+documents are hand-authored synthetic fixtures. Timing values measure local
+execution, including local Ollama latency when that adapter is selected.
 
 ## Component flow
 
@@ -19,6 +20,8 @@ synthetic RawDocument
         |
         v
 intake -> extraction -> classification -> summarization
+                                    deterministic (default)
+                                      or local Ollama (explicit)
         | one custom local span per completed/failed step
         v
 canonical trace JSON  <---->  rebuildable SQLite query index
@@ -54,6 +57,11 @@ UI-independent view model and are covered without a browser.
 `<root>/traces/`. SQLite contains only query fields and the relative artifact
 path. Canonical JSON remains authoritative; the index can be rebuilt from
 those artifacts.
+
+Deterministic spans retain unavailable provider fields. A successful local
+Ollama summary span retains its prompt, response text, token count when Ollama
+reports both counts, `local_ollama` provenance, and a conservative confidence
+of 3 based only on schema validation. This confidence is not a quality score.
 
 Flags are append-only `FeedbackRecord` lines. A flag does not become evaluation
 data. A confirmation or explicit override becomes an `EvalCase` only when it
@@ -105,6 +113,14 @@ not redact inputs; only synthetic data is authorized by the current governance
 policy. JSONL appends are intended for one local reviewer process. They use
 append writes and duplicate checks but do not implement multi-process
 transactions or access control.
+
+`RuntimeConfig()` selects deterministic operation and performs no I/O. Ollama
+must be selected explicitly; its stdlib HTTP transport rejects every URL except
+`http://127.0.0.1:11434/api/tags` and `/api/generate`, disables proxy use, and
+accepts only `qwen3.5:9b-64k`. The adapter checks model availability before
+generation. Failure is recorded rather than silently changing backends. The
+model output is nondeterministic in practice despite temperature 0 and seed 0,
+and typed JSON validity does not establish factual correctness.
 
 The Streamlit page can reuse a diagnosis embedded in an existing eval case. For
 an unreviewed trace, the reviewer pastes a local expected-outcome JSON object;

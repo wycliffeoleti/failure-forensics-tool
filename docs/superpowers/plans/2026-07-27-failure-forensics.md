@@ -18,9 +18,11 @@ optional Streamlit, uv-managed local environment.
 - Give every failure fixture exactly one named fault injection.
 - Never serialize fault metadata into traces or pass it to the analyzer.
 - Keep all generated runtime data below ignored `var/`.
-- Add no credentials, provider SDKs, network calls, LLM-as-judge, LangChain,
-  OpenTelemetry SDK/exporter, REST API, Docker, CI, remote, deployment, or
-  public output.
+- Add no credentials, provider SDKs, external network calls, LLM-as-judge,
+  LangChain, OpenTelemetry SDK/exporter, REST API, Docker, CI, remote,
+  deployment, or public output. A later authorization permits only the
+  explicitly selected Ollama adapter on `127.0.0.1:11434`; deterministic
+  operation remains the default.
 - Write each behavior test first, observe the expected failure, implement the
   minimum production behavior, and rerun both the narrow and accumulated suite.
 - Commit meaningful vertical slices on a local feature branch; do not merge or
