@@ -195,9 +195,9 @@ class OllamaSummaryAdapter:
         output_tokens = response.get("eval_count")
         token_count = (
             prompt_tokens + output_tokens
-            if isinstance(prompt_tokens, int)
+            if type(prompt_tokens) is int
             and prompt_tokens >= 0
-            and isinstance(output_tokens, int)
+            and type(output_tokens) is int
             and output_tokens >= 0
             else None
         )

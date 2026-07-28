@@ -133,6 +133,46 @@ def test_explicit_ollama_runtime_uses_only_fixed_loopback_endpoints() -> None:
     assert span.confidence == 3
 
 
+@pytest.mark.parametrize(
+    ("prompt_eval_count", "eval_count"),
+    [(True, 4), (4, False)],
+)
+def test_ollama_runtime_rejects_boolean_token_counts(
+    prompt_eval_count: bool | int,
+    eval_count: bool | int,
+) -> None:
+    generated = {
+        "title": "Sensor Supply Agreement",
+        "document_type": "contract",
+        "overview": "Local model summary.",
+        "parties": ["Acme Robotics GmbH", "Nova Components AG"],
+        "dates": ["2026-08-01"],
+        "monetary_totals": {"EUR": "12000.00"},
+        "key_points": ["sensor supply"],
+    }
+    transport = FakeTransport(
+        [
+            {"models": [{"name": OLLAMA_MODEL}]},
+            {
+                "model": OLLAMA_MODEL,
+                "response": json.dumps(generated),
+                "prompt_eval_count": prompt_eval_count,
+                "eval_count": eval_count,
+                "done": True,
+            },
+        ]
+    )
+
+    trace = run_pipeline(
+        load_document(),
+        runtime=RuntimeConfig(adapter=RuntimeAdapter.OLLAMA),
+        transport=transport,
+    )
+
+    assert trace.status is TraceStatus.SUCCESS
+    assert trace.spans[-1].token_count is None
+
+
 def test_ollama_runtime_checks_model_before_generation() -> None:
     transport = FakeTransport([{"models": [{"name": "another-local-model"}]}])
 
