@@ -1,0 +1,72 @@
+[
+  {
+    "scenario_id": "intake-rejected-correspondence",
+    "document_number": 4,
+    "fault_injection": "raise_intake_error",
+    "expected_step": "intake",
+    "expected_category": "prompt_failure"
+  },
+  {
+    "scenario_id": "extraction-rejected-report",
+    "document_number": 3,
+    "fault_injection": "raise_extraction_error",
+    "expected_step": "extraction",
+    "expected_category": "prompt_failure"
+  },
+  {
+    "scenario_id": "invented-contract-date",
+    "document_number": 1,
+    "fault_injection": "invent_extraction_date",
+    "expected_step": "extraction",
+    "expected_category": "extraction_hallucination"
+  },
+  {
+    "scenario_id": "omitted-invoice-party",
+    "document_number": 2,
+    "fault_injection": "omit_extraction_party",
+    "expected_step": "extraction",
+    "expected_category": "context_loss"
+  },
+  {
+    "scenario_id": "empty-report-extraction",
+    "document_number": 7,
+    "fault_injection": "empty_extraction",
+    "expected_step": "extraction",
+    "expected_category": "prompt_failure"
+  },
+  {
+    "scenario_id": "contract-misclassified-as-report",
+    "document_number": 5,
+    "fault_injection": "classify_as_report",
+    "expected_step": "classification",
+    "expected_category": "misclassification"
+  },
+  {
+    "scenario_id": "correspondence-misclassified-as-invoice",
+    "document_number": 8,
+    "fault_injection": "classify_as_invoice",
+    "expected_step": "classification",
+    "expected_category": "misclassification"
+  },
+  {
+    "scenario_id": "contract-overview-transformed",
+    "document_number": 9,
+    "fault_injection": "replace_summary_overview",
+    "expected_step": "summarization",
+    "expected_category": "propagation_error"
+  },
+  {
+    "scenario_id": "invoice-key-point-omitted",
+    "document_number": 6,
+    "fault_injection": "omit_summary_key_point",
+    "expected_step": "summarization",
+    "expected_category": "context_loss"
+  },
+  {
+    "scenario_id": "invoice-currencies-collapsed",
+    "document_number": 10,
+    "fault_injection": "collapse_summary_currencies",
+    "expected_step": "summarization",
+    "expected_category": "propagation_error"
+  }
+]

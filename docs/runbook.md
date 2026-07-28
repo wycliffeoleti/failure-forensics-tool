@@ -40,6 +40,54 @@ deterministic steps. Passing a transport does not activate it; only an explicit
 `ollama` selection can do that. This is the reliable fallback when Ollama is
 stopped, unavailable, or not wanted.
 
+## Project 3 synthetic portfolio demo
+
+From the repository root:
+
+```bash
+PYTHONPATH=src .venv/bin/python -m failure_forensics.demo
+```
+
+The command is deterministic/offline and replaces only
+`var/portfolio-demo/`. It does not read or alter other records below `var/`.
+It performs:
+
+1. deterministic generation of 50 explicitly labelled synthetic documents;
+2. 50 normal executions through the real four-step `run_pipeline` path;
+3. 10 additional one-step fault executions defined in
+   `fixtures/demo_scenarios.json`;
+4. 10 blinded deterministic `analyze(trace, expected)` calls; and
+5. local persistence of all 60 canonical traces plus two summary reports.
+
+The generated layout is:
+
+```text
+var/portfolio-demo/
+├── corpus/synthetic-demo-001.json ... synthetic-demo-050.json
+├── traces/<trace-id>.json
+├── trace-index.sqlite3
+├── report.json
+└── report.md
+```
+
+`report.json` is intended for machine inspection, while `report.md` is a
+README-ready summary. The generated corpus and both reports are reproducible;
+trace IDs, timestamps, and measured local latencies vary on each run. The
+small repository snapshot at `docs/portfolio-demo-evidence.md` is asserted
+byte-for-byte against the generated Markdown report by `tests/test_demo.py`.
+
+The 10 examples cover intake and extraction rejection, invented extraction,
+omitted/empty extraction, two misclassifications, transformed summary content,
+summary context loss, and collapsed currencies. Each override affects exactly
+one pipeline step. Injection names remain in the scenario fixture and demo
+report only; the analyzer receives only the trace and typed expected outcome,
+and trace JSON contains no injection metadata.
+
+All documents have `deterministic_synthetic_generator` provenance and explicit
+synthetic labels. This command does not execute a provider, use a model, make a
+human judgement, or establish a production metric. It creates no feedback or
+human-confirmed evaluation cases.
+
 ## Optional local Ollama summarization
 
 Prerequisites are an already installed Ollama executable and the approved local
@@ -115,11 +163,10 @@ var/
 The directory is ignored by Git. Do not place real, personal, employer,
 customer, or confidential documents there under the current dataset policy.
 
-## Write and inspect a local trace
+## Write and inspect an individual local trace
 
-The repository does not include an authorized Task 7 demo or seed command.
-Call the local service layer from Python code or a test, then save the returned
-trace:
+To create one trace outside the portfolio demo, call the local service layer
+and save the returned trace:
 
 ```python
 from pathlib import Path

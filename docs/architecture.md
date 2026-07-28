@@ -47,6 +47,25 @@ canonical trace JSON  <---->  rebuildable SQLite query index
                                                        aggregate analytics
 ```
 
+The portfolio-demo evidence path reuses the same components:
+
+```text
+deterministic generator -> 50 labelled synthetic RawDocuments
+                                  |
+                                  +-> 50 normal run_pipeline traces
+                                  |
+10 one-step scenario overrides --+-> 10 faulted run_pipeline traces
+                                                      |
+typed baseline expectation + blinded trace ----------+-> analyze
+                                                               |
+                                                               v
+                                              deterministic JSON/Markdown report
+```
+
+The demo stores all 60 traces in the same canonical trace store. It does not
+create feedback, human-confirmed eval cases, provider calls, or model
+judgements.
+
 The optional Streamlit renderer uses `LocalExplorer` for every read and write.
 Trace-node construction, colors, and evidence mapping live in a
 UI-independent view model and are covered without a browser.
