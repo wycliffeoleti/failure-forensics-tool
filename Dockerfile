@@ -1,8 +1,25 @@
-FROM python:3.11-slim-bookworm
+FROM python:3.11.15-slim-bookworm@sha256:b18992999dbe963a45a8a4da40ac2b1975be1a776d939d098c647482bcad5cba AS builder
+
+ARG UV_VERSION=0.11.16
+
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
+
+WORKDIR /app
+
+RUN python -m pip install "uv==${UV_VERSION}"
+
+COPY pyproject.toml uv.lock ./
+
+RUN uv lock --check \
+    && uv sync --frozen --extra ui --no-dev --no-install-project
+
+FROM python:3.11.15-slim-bookworm@sha256:b18992999dbe963a45a8a4da40ac2b1975be1a776d939d098c647482bcad5cba AS runtime
 
 ENV HOME=/tmp \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PIP_NO_CACHE_DIR=1 \
+    PATH=/app/.venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
@@ -12,11 +29,10 @@ RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app \
         --home-dir /nonexistent --shell /usr/sbin/nologin app
 
-COPY pyproject.toml ./
+COPY --from=builder /app/.venv/ ./.venv/
 COPY src/ ./src/
 
-RUN python -m pip install ".[ui]" \
-    && mkdir -p /app/var \
+RUN mkdir -p /app/var \
     && chown 10001:10001 /app/var
 
 USER 10001:10001

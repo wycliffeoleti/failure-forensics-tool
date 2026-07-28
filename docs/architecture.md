@@ -127,4 +127,3 @@ an unreviewed trace, the reviewer pastes a local expected-outcome JSON object;
 the strict model rejects extra fields such as fault labels. The page then
 supports flag, confirm, override, regression, and aggregate views using local
 files only.
-

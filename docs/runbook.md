@@ -170,13 +170,14 @@ a public interface. Installation and browser launch were intentionally not
 performed in the current restricted checkout, so this command is documented
 as the declared entry point rather than a verified launch result.
 
-## Optional local Docker renderer
+## Offline Docker renderer health smoke
 
 The image packages the existing Streamlit entry point and installs the
-already-declared `ui` extra during the build. This is intentionally larger than
-the deterministic core environment; no new project dependency was added.
-Building needs access to the configured image and Python package sources.
-Running the completed image performs no downloads and contacts no provider.
+already-declared `ui` extra from `uv.lock` during the build. This is
+intentionally larger than the deterministic core environment; no new project
+dependency was added. Building needs access to the pinned image and locked
+Python package sources. Running the completed image performs no downloads and
+contacts no provider.
 
 From the repository root:
 
@@ -184,25 +185,29 @@ From the repository root:
 docker build --tag failure-forensics:local .
 docker volume create failure-forensics-var
 docker run --detach --name failure-forensics --init \
-  --publish 127.0.0.1:8501:8501 \
+  --network none \
   --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
   --mount type=volume,source=failure-forensics-var,target=/app/var \
   --cap-drop ALL --security-opt no-new-privileges=true \
   failure-forensics:local
 ```
 
-Only host loopback port `8501` is published. The process runs as numeric
+No port is published: `--network none` leaves only the container's own loopback
+interface for Streamlit and its health check. The process runs as numeric
 UID/GID `10001`, the root filesystem is read-only, `/tmp` is an ephemeral
 restricted filesystem, all Linux capabilities are dropped, and persistent
-explorer data stays in the named volume. Check the process and Streamlit's
-local health endpoint:
+explorer data stays in the named volume. Check the process and internal
+Streamlit health status:
 
 ```bash
-curl --fail --silent --show-error \
-  http://127.0.0.1:8501/_stcore/health
 docker inspect --format '{{json .State.Health}}' failure-forensics
 docker logs failure-forensics
 ```
+
+This strict offline topology intentionally provides no route from a host
+browser and no route to a host or sidecar Ollama service. Future interactive
+browser or Ollama access requires a deliberately separate network topology and
+endpoint/security design; it is not part of this offline container mode.
 
 Stop and remove the container:
 

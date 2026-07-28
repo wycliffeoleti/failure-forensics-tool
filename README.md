@@ -33,26 +33,30 @@ build checks for pull requests and pushes to `main` and `feature/**`. The
 workflow has read-only repository permissions and does not publish artifacts,
 images, releases, or deployments.
 
-Build and run the optional local explorer in a loopback-only container:
+Build and run the packaged Streamlit process in strict offline health-smoke
+mode:
 
 ```bash
 docker build --tag failure-forensics:local .
 docker volume create failure-forensics-var
 docker run --detach --name failure-forensics --init \
-  --publish 127.0.0.1:8501:8501 \
+  --network none \
   --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
   --mount type=volume,source=failure-forensics-var,target=/app/var \
   --cap-drop ALL --security-opt no-new-privileges=true \
   failure-forensics:local
-curl --fail --silent --show-error \
-  http://127.0.0.1:8501/_stcore/health
+docker inspect --format '{{.State.Health.Status}}' failure-forensics
 docker rm --force failure-forensics
 ```
 
-The image installs the already-declared `ui` extra at build time because
-Streamlit is the only existing long-running local entry point. It performs no
-dependency download at runtime. See the runbook for logs, health inspection,
-data persistence, and cleanup.
+The image installs the already-declared `ui` extra from `uv.lock` at build time
+because Streamlit is the only existing long-running local entry point. It
+performs no dependency download at runtime. With `--network none`, the process
+and its internal health check run without a host or external route, so this
+mode intentionally does not expose a browser port. Future browser or Ollama
+access requires a deliberately separate network topology and endpoint/security
+design; it is not part of this offline container mode. See the runbook for
+logs, health inspection, data persistence, and cleanup.
 
 Runtime traces, feedback, eval cases, and regression reports belong under the
 ignored `var/` directory. The current checkout contains no Task 7 demo harness

@@ -212,4 +212,3 @@ class FeedbackStore:
             for line in self.path.read_text(encoding="utf-8").splitlines()
             if line
         ]
-
