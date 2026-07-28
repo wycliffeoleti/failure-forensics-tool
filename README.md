@@ -20,13 +20,34 @@ The approved scope is deliberately offline and synthetic:
 The default remains fully deterministic and offline. No socket is opened unless
 callers explicitly pass `RuntimeConfig(adapter=RuntimeAdapter.OLLAMA)`. The
 project has no API keys, external providers, LLM-as-judge scoring, remote
-telemetry, REST APIs, Docker, CI, deployment, or public output.
+telemetry, REST APIs, CI, cloud deployment, or public output.
 
 Run the verified local suite with:
 
 ```bash
 .venv/bin/pytest -q
 ```
+
+Build and run the optional local explorer in a loopback-only container:
+
+```bash
+docker build --tag failure-forensics:local .
+docker volume create failure-forensics-var
+docker run --detach --name failure-forensics --init \
+  --publish 127.0.0.1:8501:8501 \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --mount type=volume,source=failure-forensics-var,target=/app/var \
+  --cap-drop ALL --security-opt no-new-privileges=true \
+  failure-forensics:local
+curl --fail --silent --show-error \
+  http://127.0.0.1:8501/_stcore/health
+docker rm --force failure-forensics
+```
+
+The image installs the already-declared `ui` extra at build time because
+Streamlit is the only existing long-running local entry point. It performs no
+dependency download at runtime. See the runbook for logs, health inspection,
+data persistence, and cleanup.
 
 Runtime traces, feedback, eval cases, and regression reports belong under the
 ignored `var/` directory. The current checkout contains no Task 7 demo harness

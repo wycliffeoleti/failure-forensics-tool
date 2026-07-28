@@ -8,6 +8,10 @@ the optional `ui` extra and present in `uv.lock`, but it is not installed in
 the current `.venv`; therefore a browser/server launch is not claimed as
 verified here.
 
+Docker client 29.6.2 is present, but this session cannot access the configured
+daemon socket (`/var/run/docker.sock`). The image build and container
+build/run/health/log lifecycle are therefore not claimed as verified here.
+
 The local Ollama health endpoint returned HTTP 200 with
 `qwen3.5:9b-64k` available, and one integration run over the committed synthetic
 contract completed successfully. Normal automated tests use a fake transport
@@ -166,6 +170,53 @@ a public interface. Installation and browser launch were intentionally not
 performed in the current restricted checkout, so this command is documented
 as the declared entry point rather than a verified launch result.
 
+## Optional local Docker renderer
+
+The image packages the existing Streamlit entry point and installs the
+already-declared `ui` extra during the build. This is intentionally larger than
+the deterministic core environment; no new project dependency was added.
+Building needs access to the configured image and Python package sources.
+Running the completed image performs no downloads and contacts no provider.
+
+From the repository root:
+
+```bash
+docker build --tag failure-forensics:local .
+docker volume create failure-forensics-var
+docker run --detach --name failure-forensics --init \
+  --publish 127.0.0.1:8501:8501 \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --mount type=volume,source=failure-forensics-var,target=/app/var \
+  --cap-drop ALL --security-opt no-new-privileges=true \
+  failure-forensics:local
+```
+
+Only host loopback port `8501` is published. The process runs as numeric
+UID/GID `10001`, the root filesystem is read-only, `/tmp` is an ephemeral
+restricted filesystem, all Linux capabilities are dropped, and persistent
+explorer data stays in the named volume. Check the process and Streamlit's
+local health endpoint:
+
+```bash
+curl --fail --silent --show-error \
+  http://127.0.0.1:8501/_stcore/health
+docker inspect --format '{{json .State.Health}}' failure-forensics
+docker logs failure-forensics
+```
+
+Stop and remove the container:
+
+```bash
+docker rm --force failure-forensics
+```
+
+The named volume is retained deliberately. After confirming its local
+synthetic records are no longer needed, remove it separately:
+
+```bash
+docker volume rm failure-forensics-var
+```
+
 ## Recovery and diagnostics
 
 If the SQLite index is missing or stale, canonical trace JSON is still the
@@ -186,4 +237,3 @@ silently skipping evidence.
 An unchanged regression report has the same content-derived ID. Appending it
 again is rejected; this prevents identical local states from appearing as new
 history.
-
