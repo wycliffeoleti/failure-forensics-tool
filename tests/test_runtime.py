@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -63,6 +64,12 @@ def test_runtime_configuration_only_accepts_explicit_known_adapters() -> None:
         RuntimeConfig(adapter="remote")  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="approved local model"):
         RuntimeConfig(model="unapproved-model")
+
+
+@pytest.mark.parametrize("timeout", [0, -1, math.nan, math.inf, -math.inf])
+def test_runtime_configuration_rejects_unsafe_timeouts(timeout: float) -> None:
+    with pytest.raises(ValueError, match="finite positive"):
+        RuntimeConfig(timeout_seconds=timeout)
 
 
 def test_default_transport_rejects_non_loopback_url_before_io() -> None:

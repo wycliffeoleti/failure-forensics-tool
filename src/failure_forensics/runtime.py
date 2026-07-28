@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -45,8 +46,8 @@ class RuntimeConfig:
         object.__setattr__(self, "adapter", selected)
         if self.model != OLLAMA_MODEL:
             raise ValueError(f"model must be the approved local model {OLLAMA_MODEL!r}")
-        if self.timeout_seconds <= 0:
-            raise ValueError("timeout_seconds must be positive")
+        if not math.isfinite(self.timeout_seconds) or self.timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be finite positive")
 
 
 @dataclass(frozen=True)
