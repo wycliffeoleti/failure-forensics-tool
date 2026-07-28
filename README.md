@@ -20,13 +20,18 @@ The approved scope is deliberately offline and synthetic:
 The default remains fully deterministic and offline. No socket is opened unless
 callers explicitly pass `RuntimeConfig(adapter=RuntimeAdapter.OLLAMA)`. The
 project has no API keys, external providers, LLM-as-judge scoring, remote
-telemetry, REST APIs, CI, cloud deployment, or public output.
+telemetry, REST APIs, cloud deployment, or public output.
 
 Run the verified local suite with:
 
 ```bash
 .venv/bin/pytest -q
 ```
+
+GitHub Actions runs the locked Python 3.11 test, compile, import, and Docker
+build checks for pull requests and pushes to `main` and `feature/**`. The
+workflow has read-only repository permissions and does not publish artifacts,
+images, releases, or deployments.
 
 Build and run the optional local explorer in a loopback-only container:
 
