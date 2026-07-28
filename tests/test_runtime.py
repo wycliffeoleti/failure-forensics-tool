@@ -190,6 +190,31 @@ def test_ollama_runtime_checks_model_before_generation() -> None:
     assert OLLAMA_MODEL in trace.spans[-1].error.message
 
 
+def test_ollama_runtime_rejects_generation_from_an_unexpected_model() -> None:
+    transport = FakeTransport(
+        [
+            {"models": [{"name": OLLAMA_MODEL}]},
+            {
+                "model": "another-local-model",
+                "response": "{}",
+                "done": True,
+            },
+        ]
+    )
+
+    trace = run_pipeline(
+        load_document(),
+        runtime=RuntimeConfig(adapter=RuntimeAdapter.OLLAMA),
+        transport=transport,
+    )
+
+    assert trace.status is TraceStatus.FAILURE
+    assert trace.final_output is None
+    assert trace.spans[-1].error is not None
+    assert trace.spans[-1].error.error_type == "OllamaProtocolError"
+    assert "unexpected model" in trace.spans[-1].error.message
+
+
 def test_ollama_runtime_rejects_invalid_typed_json() -> None:
     transport = FakeTransport(
         [

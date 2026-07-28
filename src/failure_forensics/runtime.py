@@ -182,6 +182,8 @@ class OllamaSummaryAdapter:
             ),
             "Ollama generation",
         )
+        if response.get("model") != self._config.model:
+            raise OllamaProtocolError("Ollama generation returned an unexpected model")
         if response.get("done") is not True:
             raise OllamaProtocolError("Ollama generation did not finish")
         raw_response = response.get("response")
