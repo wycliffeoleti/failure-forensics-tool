@@ -6,13 +6,13 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from ..analysis import Diagnosis, ExpectedOutcome, analyze
-from ..evals import (
+from failure_forensics.analysis import Diagnosis, ExpectedOutcome, analyze
+from failure_forensics.evals import (
     DuplicateEvalCaseError,
     DuplicateRegressionReportError,
 )
-from ..taxonomy import FailureCategory
-from .view_model import LocalExplorer, build_trace_view
+from failure_forensics.taxonomy import FailureCategory
+from failure_forensics.ui.view_model import LocalExplorer, build_trace_view
 
 
 def _json_object(serialized: str) -> dict[str, Any]:

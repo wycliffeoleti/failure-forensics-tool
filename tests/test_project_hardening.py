@@ -80,6 +80,8 @@ def test_dockerfile_pins_python_and_installs_the_locked_ui_environment() -> None
         "uv sync --frozen --extra ui --no-dev --no-install-project"
         in dockerfile
     )
+    assert "PYTHONPATH=/app/src" in dockerfile
+    assert 'CMD ["streamlit", "run", "src/failure_forensics/ui/app.py"' in dockerfile
     assert re.search(
         r"^FROM python:3\.11\.15-slim-bookworm"
         r"@sha256:[0-9a-f]{64} AS runtime$",
