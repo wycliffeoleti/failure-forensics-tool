@@ -15,6 +15,8 @@ through the user's finalized local-only decisions:
 - human-confirmed JSONL feedback cases, regression tracking, analytics;
 - local documentation and runbook only.
 
-Deferred or prohibited scope is provider integration, network calls,
-LLM-as-judge, LangChain, OpenTelemetry SDK/export, REST, Docker, CI, remotes,
-pushes, deployment, and public output.
+Deferred or prohibited scope is external-provider integration, external network
+calls, LLM-as-judge, LangChain, OpenTelemetry SDK/export, REST, Docker, CI,
+remotes, pushes, deployment, and public output. A later authorization adds only
+an opt-in Ollama summarization adapter fixed to `127.0.0.1:11434`; it does not
+change the default deterministic runtime or the other prohibitions.

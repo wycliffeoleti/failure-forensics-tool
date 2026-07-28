@@ -24,7 +24,10 @@ class RawDocument(StrictModel):
     title: str = Field(min_length=1)
     format: Literal["text", "markdown", "simulated_pdf_text"]
     content: str = Field(min_length=1)
-    provenance: Literal["hand_authored_synthetic"]
+    provenance: Literal[
+        "hand_authored_synthetic",
+        "deterministic_synthetic_generator",
+    ]
 
 
 class IntakeOutput(StrictModel):

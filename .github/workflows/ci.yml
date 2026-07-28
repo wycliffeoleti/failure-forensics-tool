@@ -1,0 +1,79 @@
+name: CI
+
+"on":
+  pull_request:
+    branches:
+      - main
+      - "feature/**"
+  push:
+    branches:
+      - main
+      - "feature/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python and uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.11.16"
+          python-version: "3.11.15"
+          enable-cache: false
+
+      - name: Install locked dependencies
+        run: uv sync --locked --extra ui --group dev
+
+      - name: Run test suite
+        run: .venv/bin/python -m pytest -q
+
+      - name: Compile source and tests
+        run: .venv/bin/python -m compileall -q src tests
+
+      - name: Import all package modules
+        env:
+          PYTHONPATH: src
+        run: |
+          .venv/bin/python - <<'PY'
+          import importlib
+          import pkgutil
+
+          import failure_forensics
+
+          modules = [failure_forensics.__name__]
+          modules.extend(
+              module.name
+              for module in pkgutil.walk_packages(
+                  failure_forensics.__path__,
+                  prefix=f"{failure_forensics.__name__}.",
+              )
+          )
+          for module_name in modules:
+              importlib.import_module(module_name)
+          print(f"Imported {len(modules)} package modules")
+          PY
+
+      - name: Check commit-range whitespace
+        env:
+          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: bash scripts/check_whitespace_range.sh
+
+      - name: Validate Docker build
+        run: docker build --tag failure-forensics:ci .

@@ -7,10 +7,12 @@ Engineering Projects Guide as a local deterministic simulation. It is intended
 to make multi-step pipeline failures inspectable without implying that an LLM,
 provider telemetry, or remote observability backend participated.
 
-Only hand-authored synthetic text is accepted by the fixture harness. Prompt,
-raw-response, and token fields remain nullable and carry unavailable
-provenance. Confidence values are deterministic quality signals, not model
-self-assessments.
+Only explicitly labelled synthetic text is accepted by the fixture and demo
+harnesses. The initial fixtures are hand-authored; the portfolio corpus has
+separate deterministic-generator provenance. Prompt, raw-response, and token
+fields remain nullable for deterministic spans. An explicit local Ollama
+summary records these fields with local provenance. Confidence values are
+rule/schema signals, not model self-assessments.
 
 ## Architecture
 
@@ -44,11 +46,13 @@ browser or server.
 
 ## Synthetic failures
 
-There are four hand-authored scenarios: one healthy contract and three failure
-scenarios. Each failure scenario declares exactly one named fault injection in
-test/demo oracle metadata. The harness converts that name into one step
-override. Neither the name nor the oracle metadata is serialized into a trace
-or passed to the analyzer.
+There are four original hand-authored scenarios: one healthy contract and
+three failure scenarios. The portfolio increment adds a deterministic
+50-document corpus and 10 demo-only failures spanning the supported document
+types, pipeline steps, and all five taxonomy categories. Each failure scenario
+declares exactly one named fault injection in oracle metadata. The harness
+converts that name into one step override. Neither the name nor the oracle
+metadata is serialized into a trace or passed to the analyzer.
 
 The taxonomy is:
 
@@ -59,18 +63,20 @@ The taxonomy is:
 - `context_loss`
 
 The three fixture failures exercise representative categories. Analyzer unit
-tests cover all five categories using observable trace differences, without
-revealing injected fault labels to the analyzer.
+tests and the 10 portfolio scenarios cover all five categories using
+observable trace differences, without revealing injected fault labels to the
+analyzer.
 
 ## Runtime data and safety
 
 All generated traces, SQLite files, feedback JSONL, and regression reports live
 under ignored `var/`. Committed fixtures contain synthetic content only.
 
-Application code uses no socket API and makes no network calls. There are no
-credentials, hardcoded secrets, provider SDKs, OpenAI calls, LangChain,
-OpenTelemetry SDK/exporters, REST endpoints, Docker assets, CI workflows, or
-deployment configuration.
+The default application path uses no socket and makes no network call. The
+optional Ollama adapter uses stdlib HTTP only after explicit selection, and its
+allowlist is fixed to `127.0.0.1:11434`. There are no credentials, hardcoded
+secrets, external provider SDKs/calls, LangChain, OpenTelemetry SDK/exporters,
+REST endpoints, Docker assets, CI workflows, or deployment configuration.
 
 ## Errors and status
 

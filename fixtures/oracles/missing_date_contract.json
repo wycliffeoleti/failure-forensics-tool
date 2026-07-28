@@ -1,0 +1,23 @@
+{
+  "scenario_id": "missing-date-hallucination",
+  "document_fixture": "missing_date_contract.json",
+  "fault_injection": "invent_missing_contract_date",
+  "expected": {
+    "extraction": {
+      "names": ["Helios Automation GmbH", "Werkstatt Nord KG"],
+      "dates": [],
+      "amounts": [{"currency": "EUR", "value": "4800.00"}],
+      "key_terms": ["preventive maintenance", "quarterly service"]
+    },
+    "document_type": "contract",
+    "summary": {
+      "title": "Undated Maintenance Agreement",
+      "document_type": "contract",
+      "overview": "Contract between Helios Automation GmbH and Werkstatt Nord KG.",
+      "parties": ["Helios Automation GmbH", "Werkstatt Nord KG"],
+      "dates": [],
+      "monetary_totals": {"EUR": "4800.00"},
+      "key_points": ["preventive maintenance", "quarterly service"]
+    }
+  }
+}
